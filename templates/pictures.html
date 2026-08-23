@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<link rel="stylesheet" href="{{ url_for('static', filename='pictures.css') }}">
+<link rel="icon" type="image/x-icon" href=" {{ url_for('image', filename='server.png')}}">
+<title>Photos</title>
+</head>
+<body>
+<div class="topnav">
+  <a href="{{ url_for('index') }}">
+    <img class="favicon" src="{{ url_for('image', filename='menu.png') }}">
+  </a>
+
+  <a href="{{ url_for('folders') }}">
+    <img class="favicon" src="{{ url_for('image', filename='folder.png') }}">
+  </a>
+
+
+  <a href="{{ url_for('pictures') }}">
+    <img class="favicon" src="{{ url_for('image', filename='picture.png') }}">
+  </a>
+
+  <a href="{{ url_for('videos') }}">
+    <img class="favicon" src="{{ url_for('image', filename='video.png') }}">
+  </a>
+
+  <a href="{{url_for('music')}}">
+    <img class="favicon" src="{{ url_for('image', filename='music.png') }}">
+  </a>
+
+  <a href="search">
+    <img class="favicon" src="{{ url_for('image', filename='search.png') }}">
+  </a>
+</div>
+
+<div id="viewer" class="grid"></div>
+
+<script>
+  const images = {{ images | tojson }};
+
+  function showImages() {
+    const viewer = document.getElementById('viewer');
+    viewer.innerHTML = '';
+
+    images.forEach(function(filename) {
+      const img = document.createElement('img');
+      img.src = '/pictures/' + encodeURIComponent(filename);
+      img.addEventListener('click', function() {
+        openLightbox(img.src);
+      });
+      viewer.appendChild(img);
+    });
+  }
+
+  function openLightbox(src) {
+    const overlay = document.createElement('div');
+    overlay.className = 'lightbox';
+
+    const fullImg = document.createElement('img');
+    fullImg.src = src;
+
+    overlay.appendChild(fullImg);
+    overlay.addEventListener('click', function() {
+      overlay.remove();
+    });
+
+    document.body.appendChild(overlay);
+  }
+
+  document.addEventListener('DOMContentLoaded', showImages);
+</script>
+
+</body>
+</html>

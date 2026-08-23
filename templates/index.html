@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<link rel="stylesheet" href="{{ url_for('static', filename='index.css') }}">
+<link rel="icon" type="image/x-icon" href=" {{ url_for('image', filename='server.png')}}">
+<title>Local Server</title>
+</head>
+<body>
+<div class="topnav">
+  <a href="{{ url_for('index') }}">
+    <img class="favicon" src="{{ url_for('image', filename='menu.png') }}">
+  </a>
+
+  <a href="{{ url_for('folders') }}">
+    <img class="favicon" src="{{ url_for('image', filename='folder.png') }}">
+  </a>
+
+
+  <a href="{{ url_for('pictures') }}">
+    <img class="favicon" src="{{ url_for('image', filename='picture.png') }}">
+  </a>
+
+  <a href="{{ url_for('videos') }}">
+    <img class="favicon" src="{{ url_for('image', filename='video.png') }}">
+  </a>
+
+  <a href="{{url_for('music')}}">
+    <img class="favicon" src="{{ url_for('image', filename='music.png') }}">
+  </a>
+
+  <a href="search">
+    <img class="favicon" src="{{ url_for('image', filename='search.png') }}">
+  </a>
+</div>
+<div class="main">
+    <h1>Localy Hosted Home Media Server</h1>
+    <br>
+    <a class="open" href="{{ url_for('folders') }}"><h1>Open Folders</h1></a>
+</div>
+</body>
+</html>

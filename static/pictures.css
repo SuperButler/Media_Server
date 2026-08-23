@@ -1,0 +1,80 @@
+body {
+  font-family: sans-serif;
+  margin: 0;
+  background: #000000;
+}
+
+#viewer.grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-evenly;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+#viewer img {
+  width: 300px;
+  height: 240px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid #6c6c6e;
+  cursor: pointer;
+}
+
+#viewer :hover {
+  cursor: pointer;
+  border: 1px solid #46464b;
+}
+.lightbox {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(0, 0, 0, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 1000;
+  cursor: crosshair;
+}
+
+.lightbox img {
+  max-width: 90vw;
+  max-height: 90vh;
+  border-radius: 8px;
+  object-fit: contain;
+  cursor: crosshair;
+}
+
+.topnav {
+    background-color:#46464b;
+    overflow: hidden;
+    display: flex;
+    justify-content: space-between;
+}
+
+.topnav a {
+    float: left;
+    color: #f2f2f2;
+    text-align: center;
+    padding: 14px 16px;
+    text-decoration: none;
+    font-size: 17px;
+}
+
+.topnav a:hover {
+    background-color: #6c6c6e;
+    color: #000000;
+    border-radius: 100px;
+}
+
+.topnav-right {
+    float: right;
+}
+
+.favicon {
+    width: 25px;
+    height: 25px;
+}

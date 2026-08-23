@@ -1,0 +1,58 @@
+body {
+  font-family: sans-serif;
+  margin: 0;
+  background: #000000;
+}
+
+#viewer.grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-evenly;
+  gap: 12px;
+}
+
+#viewer video {
+  width: 440px;
+  height: 280px;
+  object-fit: cover;
+  border-radius: 6px;
+  background: #000;
+  border: 1px solid #6c6c6e;
+  margin-top: 20px;
+}
+
+#viewer :hover {
+    cursor: pointer;
+    border: 1px solid #46464b;
+}
+
+.topnav {
+    background-color:#46464b;
+    overflow: hidden;
+    display: flex;
+    justify-content: space-between;
+}
+
+.topnav a {
+    float: left;
+    color: #f2f2f2;
+    text-align: center;
+    padding: 14px 16px;
+    text-decoration: none;
+    font-size: 17px;
+}
+
+.topnav a:hover {
+    background-color: #6c6c6e;
+    color: #000000;
+    border-radius: 100px;
+}
+
+.topnav-right {
+    float: right;
+}
+
+.favicon {
+    width: 25px;
+    height: 25px;
+}
