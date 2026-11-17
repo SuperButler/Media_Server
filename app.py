@@ -4,10 +4,15 @@ from pathlib import Path
 app = Flask(__name__)
 
 #--paths--#
-IMAGE_FOLDER = Path(r"C:\Users\sethb\Desktop\SelfHostedServer\images")
-PICTURE_FOLDER = Path(r"C:\Users\sethb\Desktop\testimages")
-VIDEO_FOLDER = Path(r"C:\Users\sethb\Desktop\testvideo")
-MUSIC_FOLDER = Path(r"C:\Users\sethb\Desktop\testsong")
+IMAGE_FOLDER = Path("/home/picloud/serverProject/images/")
+PICTURE_FOLDER = Path("/media/picloud/CCC8-0FFF/Pictures")
+VIDEO_FOLDER = Path("/media/picloud/CCC8-0FFF/Videos")
+MUSIC_FOLDER = Path("/media/picloud/CCC8-0FFF/Music")
+
+#IMAGE_FOLDER = Path(r"C:\Users\sethb\Desktop\SelfHostedServer\images")
+#PICTURE_FOLDER = Path(r"C:\Users\sethb\Desktop\testimages")
+#VIDEO_FOLDER = Path(r"C:\Users\sethb\Desktop\testvideo")
+#MUSIC_FOLDER = Path(r"C:\Users\sethb\Desktop\testsong")
 
 def get_pictures():
     images = []
@@ -78,4 +83,5 @@ def song(filename):
 
 #--server launch--#
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=5000, debug=True)
+#    app.run(host="127.0.0.1", port=5000, debug=True)
+     app.run(host="192.168.1.107", port=5000, debug=True)
