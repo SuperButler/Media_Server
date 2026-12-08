@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<link rel="stylesheet" href="{{ url_for('static', filename='videos.css') }}">
+<link rel="icon" type="image/x-icon" href="{{ url_for('image', filename='server.png')}}">
+<title>TV Series</title>
+</head>
+<body>
+<div class="topnav">
+  <a href="{{ url_for('index') }}">
+    <img class="favicon" src="{{ url_for('image', filename='menu.png') }}">
+  </a>
+
+  <a href="{{ url_for('folders') }}">
+    <img class="favicon" src="{{ url_for('image', filename='folder.png') }}">
+  </a>
+
+
+  <a href="{{ url_for('pictures') }}">
+    <img class="favicon" src="{{ url_for('image', filename='picture.png') }}">
+  </a>
+
+  <a href="{{ url_for('videos') }}">
+    <img class="favicon" src="{{ url_for('image', filename='video.png') }}">
+  </a>
+
+  <a href="{{url_for('music')}}">
+    <img class="favicon" src="{{ url_for('image', filename='music.png') }}">
+  </a>
+
+  <a href="{{url_for('movies')}}">
+    <img class="favicon" src="{{ url_for('image', filename='movie.png') }}">
+  </a>
+  
+  <a href="{{url_for('series')}}">
+    <img class="favicon" src="{{ url_for('image', filename='tvshow.png') }}">
+  </a>
+
+  <a href="search">
+    <img class="favicon" src="{{ url_for('image', filename='search.png') }}">
+  </a>
+</div>
+
+<div id="viewer" class="grid"></div>
+
+<script id="videos-data" type="application/json">{{ images | tojson }}</script>
+
+<script>
+  const videos = JSON.parse(document.getElementById('videos-data').textContent);
+
+  function showVideos() {
+    const viewer = document.getElementById('viewer');
+    viewer.innerHTML = '';
+
+    videos.forEach(function(filename) {
+      const video = document.createElement('video');
+      video.src = '/series/' + encodeURIComponent(filename);
+      video.controls = true;
+      video.preload = 'metadata';
+      viewer.appendChild(video);
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', showVideos);
+</script>
+
+</body>
+</html>

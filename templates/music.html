@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <link rel="stylesheet" href="{{ url_for('static', filename='music.css') }}">
-<link rel="icon" type="image/x-icon" href=" {{ url_for('image', filename='server.png')}}">
+<link rel="icon" type="image/x-icon" href="{{ url_for('image', filename='server.png')}}">
 <title>Music</title>
 </head>
 <body>
@@ -26,6 +26,14 @@
 
   <a href="{{url_for('music')}}">
     <img class="favicon" src="{{ url_for('image', filename='music.png') }}">
+  </a>
+
+  <a href="{{url_for('movies')}}">
+    <img class="favicon" src="{{ url_for('image', filename='movie.png') }}">
+  </a>
+  
+  <a href="{{url_for('series')}}">
+    <img class="favicon" src="{{ url_for('image', filename='tvshow.png') }}">
   </a>
 
   <a href="search">

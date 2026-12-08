@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<link rel="stylesheet" href="{{ url_for('static', filename='movies.css') }}">
+<link rel="icon" type="image/x-icon" href="{{ url_for('image', filename='server.png') }}">
+<title>Movies</title>
+</head>
+<body>
+<div class="topnav">
+  <a href="{{ url_for('index') }}">
+    <img class="favicon" src="{{ url_for('image', filename='menu.png') }}">
+  </a>
+
+  <a href="{{ url_for('folders') }}">
+    <img class="favicon" src="{{ url_for('image', filename='folder.png') }}">
+  </a>
+
+  <a href="{{ url_for('pictures') }}">
+    <img class="favicon" src="{{ url_for('image', filename='picture.png') }}">
+  </a>
+
+  <a href="{{ url_for('videos') }}">
+    <img class="favicon" src="{{ url_for('image', filename='video.png') }}">
+  </a>
+
+  <a href="{{ url_for('music') }}">
+    <img class="favicon" src="{{ url_for('image', filename='music.png') }}">
+  </a>
+
+  <a href="{{ url_for('movies') }}">
+    <img class="favicon" src="{{ url_for('image', filename='movie.png') }}">
+  </a>
+
+  <a href="{{ url_for('series') }}">
+    <img class="favicon" src="{{ url_for('image', filename='tvshow.png') }}">
+  </a>
+
+  <a href="search">
+    <img class="favicon" src="{{ url_for('image', filename='search.png') }}">
+  </a>
+</div>
+
+<div id="library" class="library"></div>
+
+<div id="modal" class="modal" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="m-title">
+    <button id="m-close" class="close" type="button" aria-label="Close">&times;</button>
+    <div class="top">
+      <div id="m-thumb" class="poster"></div>
+      <div class="stage">
+        <video id="m-player" controls hidden></video>
+        <button id="m-play" class="bigplay" type="button" aria-label="Play">&#9654;</button>
+      </div>
+    </div>
+    <div class="info">
+      <h2 id="m-title"></h2>
+      <p id="m-length" class="runtime"></p>
+      <p id="m-desc" class="desc"></p>
+    </div>
+  </div>
+</div>
+
+<script id="movies-data" type="application/json">{{ images | tojson }}</script>
+
+<script>
+  const movies = JSON.parse(document.getElementById('movies-data').textContent);
+  const PREFIX = '/movies/';
+
+  const modal   = document.getElementById('modal');
+  const player  = document.getElementById('m-player');
+  const mThumb  = document.getElementById('m-thumb');
+  const mTitle  = document.getElementById('m-title');
+  const mLength = document.getElementById('m-length');
+  const mDesc   = document.getElementById('m-desc');
+  const playBtn = document.getElementById('m-play');
+  let current = null;
+
+  // keep the slashes between folder and file, encode everything else
+  function mediaUrl(path) {
+    return PREFIX + path.split('/').map(encodeURIComponent).join('/');
+  }
+
+  function formatDuration(seconds) {
+    if (!isFinite(seconds)) return '';
+    const h = Math.floor(seconds / 3600);
+    const m = Math.floor((seconds % 3600) / 60);
+    return h ? h + 'h ' + m + 'm' : m + 'm';
+  }
+
+  function makeThumb(movie) {
+    if (movie.thumb) {
+      const img = document.createElement('img');
+      img.src = mediaUrl(movie.thumb);
+      img.alt = '';
+      img.loading = 'lazy';
+      return img;
+    }
+    const placeholder = document.createElement('div');
+    placeholder.className = 'placeholder';
+    placeholder.textContent = movie.title.charAt(0).toUpperCase();
+    return placeholder;
+  }
+
+  // read the length from the video file's metadata (no extra tools needed)
+  function loadDuration(movie, label) {
+    const probe = document.createElement('video');
+    probe.preload = 'metadata';
+    probe.addEventListener('loadedmetadata', function() {
+      movie.duration = probe.duration;
+      label.textContent = formatDuration(probe.duration);
+      probe.removeAttribute('src');
+      probe.load();
+    });
+    probe.src = mediaUrl(movie.video);
+  }
+
+  function showLibrary() {
+    const library = document.getElementById('library');
+    library.innerHTML = '';
+
+    movies.forEach(function(movie) {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'card';
+
+      const art = document.createElement('div');
+      art.className = 'art';
+      art.appendChild(makeThumb(movie));
+
+      const meta = document.createElement('div');
+      meta.className = 'meta';
+      const name = document.createElement('div');
+      name.className = 'name';
+      name.textContent = movie.title;
+      const runtime = document.createElement('div');
+      runtime.className = 'runtime';
+      meta.appendChild(name);
+      meta.appendChild(runtime);
+
+      card.appendChild(art);
+      card.appendChild(meta);
+      card.addEventListener('click', function() { openModal(movie); });
+      library.appendChild(card);
+
+      loadDuration(movie, runtime);
+    });
+  }
+
+  function openModal(movie) {
+    current = movie;
+    mThumb.replaceChildren(makeThumb(movie));
+    mTitle.textContent = movie.title;
+    mLength.textContent = movie.duration ? formatDuration(movie.duration) : '';
+    mDesc.textContent = movie.description || '';
+    player.hidden = true;
+    player.removeAttribute('src');
+    playBtn.hidden = false;
+    modal.hidden = false;
+    playBtn.focus();
+  }
+
+  function closeModal() {
+    player.pause();
+    player.removeAttribute('src');
+    player.load();
+    modal.hidden = true;
+  }
+
+  playBtn.addEventListener('click', function() {
+    player.src = mediaUrl(current.video);
+    player.hidden = false;
+    playBtn.hidden = true;
+    const started = player.play();
+    if (started) started.catch(function() {});
+  });
+
+  document.getElementById('m-close').addEventListener('click', closeModal);
+  modal.addEventListener('click', function(e) { if (e.target === modal) closeModal(); });
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape' && !modal.hidden) closeModal();
+  });
+
+  document.addEventListener('DOMContentLoaded', showLibrary);
+</script>
+
+</body>
+</html>
