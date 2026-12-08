@@ -3,16 +3,48 @@ from pathlib import Path
 
 app = Flask(__name__)
 
-#--paths--#
-IMAGE_FOLDER = Path("/home/picloud/serverProject/images/")
-PICTURE_FOLDER = Path("/media/picloud/CCC8-0FFF/Pictures")
-VIDEO_FOLDER = Path("/media/picloud/CCC8-0FFF/Videos")
-MUSIC_FOLDER = Path("/media/picloud/CCC8-0FFF/Music")
+###############################################################################
+#-- paths --#
+###############################################################################
 
+#-- linux --#
+IMAGE_FOLDER = Path("/home/seth/Projects/Media_Server/images/")
+PICTURE_FOLDER = Path("/home/seth/Projects/Media_Server/media/pictures")
+VIDEO_FOLDER = Path("/home/seth/Projects/Media_Server/media/videos")
+MUSIC_FOLDER = Path("/home/seth/Projects/Media_Server/media/music")
+MOVIE_FOLDER = Path("/home/seth/Projects/Media_Server/media/movies")
+SERIES_FOLDER = Path("/home/seth/Projects/Media_Server/media/TV")
+
+#-- raspberry pi --#
+#IMAGE_FOLDER = Path("/home/picloud/serverProject/images/")
+#PICTURE_FOLDER = Path("/media/picloud/CCC8-0FFF/Pictures")
+#VIDEO_FOLDER = Path("/media/picloud/CCC8-0FFF/Videos")
+#MUSIC_FOLDER = Path("/media/picloud/CCC8-0FFF/Music")
+
+#--windows--#
 #IMAGE_FOLDER = Path(r"C:\Users\sethb\Desktop\SelfHostedServer\images")
 #PICTURE_FOLDER = Path(r"C:\Users\sethb\Desktop\testimages")
 #VIDEO_FOLDER = Path(r"C:\Users\sethb\Desktop\testvideo")
 #MUSIC_FOLDER = Path(r"C:\Users\sethb\Desktop\testsong")
+
+VIDEO_EXTS = {".mp4", ".mkv", ".m4v", ".webm"}
+IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp"}
+THUMB_NAMES = {"poster", "thumbnail", "thumb", "cover", "folder"}
+
+def read_text(path):
+    try:
+        return path.read_text(encoding="utf-8", errors="replace").strip()
+    except OSError:
+        return ""
+
+def pick_thumbnail(folder):
+    """Prefer poster/thumbnail/cover/..., otherwise the first image in the folder."""
+    images = sorted(f for f in folder.iterdir()
+                    if f.is_file() and f.suffix.lower() in IMAGE_EXTS)
+    for f in images:
+        if f.stem.lower() in THUMB_NAMES:
+            return f
+    return images[0] if images else None
 
 def get_pictures():
     images = []
@@ -27,7 +59,7 @@ def get_videos():
     videos = []
     if VIDEO_FOLDER.is_dir():
         for file in VIDEO_FOLDER.iterdir():
-            if file.is_file() and file.suffix.lower() in {".mp4"}:
+            if file.is_file() and file.suffix.lower() in {".mp4", ".mkv"}:
                 videos.append(file.name)
         videos.sort()
     return videos
@@ -40,6 +72,46 @@ def get_music():
                 music.append(file.name)
         music.sort()
     return music
+
+def get_movies():
+    """One entry per movie. Supports both layouts:
+       media/movies/Movie Name/Movie Name.mp4 + poster.jpg + description.txt
+       media/movies/Movie Name.mp4            (old layout: no thumbnail or description)
+    """
+    movies = []
+    if not MOVIE_FOLDER.is_dir():
+        return movies
+    for entry in MOVIE_FOLDER.iterdir():
+        if entry.is_file() and entry.suffix.lower() in VIDEO_EXTS:
+            movies.append({
+                "title": entry.stem,
+                "video": entry.name,
+                "thumb": None,
+                "description": "",
+            })
+        elif entry.is_dir():
+            videos = sorted(f for f in entry.iterdir()
+                            if f.is_file() and f.suffix.lower() in VIDEO_EXTS)
+            if not videos:
+                continue
+            thumb = pick_thumbnail(entry)
+            movies.append({
+                "title": entry.name,
+                "video": videos[0].relative_to(MOVIE_FOLDER).as_posix(),
+                "thumb": thumb.relative_to(MOVIE_FOLDER).as_posix() if thumb else None,
+                "description": read_text(entry / "description.txt"),
+            })
+    movies.sort(key=lambda m: m["title"].lower())
+    return movies
+
+def get_tvshows():
+    tvshows = []
+    if SERIES_FOLDER.is_dir():
+        for file in SERIES_FOLDER.iterdir():
+            if file.is_file() and file.suffix.lower() in {".mp4", ".avi", ".mkv"}:
+                tvshows.append(file.name)
+        tvshows.sort()
+    return tvshows
 
 #--templates--#
 @app.route("/")
@@ -62,6 +134,14 @@ def videos():
 def music():
     return render_template("music.html", images=get_music())
 
+@app.route("/movies")
+def movies():
+    return render_template("movie.html", images=get_movies())
+
+@app.route("/series")
+def series():
+    return render_template("tvshows.html", images=get_tvshows())
+
 
 #--get paths--#
 @app.route("/images/<path:filename>")
@@ -80,8 +160,18 @@ def video(filename):
 def song(filename):
     return send_from_directory(MUSIC_FOLDER, filename)
 
+@app.route("/movies/<path:filename>")
+def movie(filename):
+    return send_from_directory(MOVIE_FOLDER, filename)
+
+@app.route("/series/<path:filename>")
+def tvshow(filename):
+    return send_from_directory(SERIES_FOLDER, filename)
+
 
 #--server launch--#
 if __name__ == "__main__":
 #    app.run(host="127.0.0.1", port=5000, debug=True)
-     app.run(host="192.168.1.107", port=5000, debug=True)
+#    app.run(host="192.168.1.106", port=5000, debug=True)
+#    app.run(host="10.27.17.94", port=5000, debug=True)
+    app.run(host="0.0.0.0", port=5000, debug=True)
