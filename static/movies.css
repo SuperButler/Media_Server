@@ -1,0 +1,235 @@
+body {
+  font-family: sans-serif;
+  margin: 0;
+  background: #000000;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* ---- nav (same as your other pages) ---- */
+.topnav {
+  background-color: #46464b;
+  overflow: hidden;
+  display: flex;
+  justify-content: space-between;
+}
+
+.topnav a {
+  float: left;
+  color: #f2f2f2;
+  text-align: center;
+  padding: 14px 16px;
+  text-decoration: none;
+  font-size: 17px;
+}
+
+.topnav a:hover {
+  background-color: #6c6c6e;
+  color: #000000;
+  border-radius: 100px;
+}
+
+.favicon {
+  width: 25px;
+  height: 25px;
+}
+
+/* ---- library grid ---- */
+.library {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 20px;
+  padding: 20px;
+}
+
+.card {
+  background: #1a1a1a;
+  border: 1px solid #46464b;
+  border-radius: 8px;
+  padding: 0;
+  overflow: hidden;
+  cursor: pointer;
+  color: #f2f2f2;
+  font: inherit;
+  text-align: left;
+}
+
+.card:hover,
+.card:focus-visible {
+  background: #232326;
+  border-color: #6c6c6e;
+}
+
+.art {
+  aspect-ratio: 2 / 3;    /* tall posters; use 16 / 9 for wide thumbnails */
+  background: #46464b;
+}
+
+.art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 48px;
+  color: #6c6c6e;
+  background: #2a2a2d;
+}
+
+.meta {
+  padding: 10px 12px;
+}
+
+.name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.runtime {
+  color: #a0a0a5;
+  font-size: 14px;
+  margin: 2px 0 0;
+  min-height: 1.2em;
+}
+
+/* ---- detail / player pop-up ---- */
+.modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(0, 0, 0, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.panel {
+  position: relative;
+  width: min(1200px, 94vw, 145vh);   /* the vh cap keeps it on screen on short windows */
+  max-height: 92vh;
+  overflow: auto;
+  background: #1a1a1a;
+  border: 1px solid #46464b;
+  border-radius: 10px;
+  color: #f2f2f2;
+}
+
+/* video area with the big Play button in the middle */
+.stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #000;
+}
+
+.stage video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #000;
+}
+
+.bigplay {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 84px;
+  height: 84px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0 0 6px;       /* nudges the triangle so it looks centred */
+  border: none;
+  border-radius: 50%;
+  background: rgba(242, 242, 242, 0.92);
+  color: #000000;
+  font-size: 34px;
+  cursor: pointer;
+}
+
+.bigplay:hover {
+  background: #ffffff;
+}
+
+.close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.6);
+  color: #f2f2f2;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.close:hover {
+  background: #6c6c6e;
+}
+
+/* poster on the left (3 parts) + video on the right (8 parts).
+   3 : 8 makes the poster box exactly as tall as the 16:9 video, at a 2:3 shape. */
+.top {
+  display: grid;
+  grid-template-columns: 3fr 8fr;
+}
+
+.poster {
+  position: relative;
+  min-width: 0;
+  background: #1a1a1a;       /* the gray frame; use #46464b for a lighter one */
+}
+
+.poster img,
+.poster .placeholder {
+  position: absolute;
+  top: 5px;                  /* <- frame thickness */
+  left: 5px;
+  width: calc(100% - 10px);
+  height: calc(100% - 10px);
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+.poster .placeholder {
+  font-size: 96px;
+}
+
+.info {
+  padding: 18px 22px 22px;
+}
+
+.info h2 {
+  margin: 0 0 4px;
+  font-size: 24px;
+}
+
+.desc {
+  white-space: pre-wrap;
+  line-height: 1.5;
+  margin: 12px 0 0;
+}
+
+@media (max-width: 700px) {
+  .top { grid-template-columns: 1fr; }
+  .poster { display: none; }
+}
