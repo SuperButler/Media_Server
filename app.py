@@ -1,5 +1,6 @@
 from flask import Flask, render_template, send_from_directory
 from pathlib import Path
+import re
 
 app = Flask(__name__)
 
@@ -16,20 +17,21 @@ MOVIE_FOLDER = Path("/home/seth/Projects/Media_Server/media/movies")
 SERIES_FOLDER = Path("/home/seth/Projects/Media_Server/media/TV")
 
 #-- raspberry pi --#
-#IMAGE_FOLDER = Path("/home/picloud/serverProject/images/")
+#IMAGE_FOLDER = Path("/home/picloud/Media_Server-main/images/")
 #PICTURE_FOLDER = Path("/media/picloud/CCC8-0FFF/Pictures")
 #VIDEO_FOLDER = Path("/media/picloud/CCC8-0FFF/Videos")
 #MUSIC_FOLDER = Path("/media/picloud/CCC8-0FFF/Music")
-
-#--windows--#
-#IMAGE_FOLDER = Path(r"C:\Users\sethb\Desktop\SelfHostedServer\images")
-#PICTURE_FOLDER = Path(r"C:\Users\sethb\Desktop\testimages")
-#VIDEO_FOLDER = Path(r"C:\Users\sethb\Desktop\testvideo")
-#MUSIC_FOLDER = Path(r"C:\Users\sethb\Desktop\testsong")
+#MOVIE_FOLDER = Path("/media/picloud/CCC8-0FFF/movies")
+#SERIES_FOLDER = Path("/media/picloud/CCC8-0FFF/series")
 
 VIDEO_EXTS = {".mp4", ".mkv", ".m4v", ".webm"}
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp"}
 THUMB_NAMES = {"poster", "thumbnail", "thumb", "cover", "folder"}
+TV_EXTS = VIDEO_EXTS | {".avi"}   # .avi kept from your old TV list (browsers can't play it)
+
+def natural_key(text):
+    """Sort 'Episode 2' before 'Episode 10' (and 'Season 2' before 'Season 10')."""
+    return [int(t) if t.isdigit() else t.lower() for t in re.split(r"(\d+)", text)]
 
 def read_text(path):
     try:
@@ -104,14 +106,56 @@ def get_movies():
     movies.sort(key=lambda m: m["title"].lower())
     return movies
 
+def list_episodes(folder):
+    files = sorted((f for f in folder.iterdir()
+                    if f.is_file() and f.suffix.lower() in TV_EXTS),
+                   key=lambda f: natural_key(f.name))
+    return [{"title": f.stem, "video": f.relative_to(SERIES_FOLDER).as_posix()}
+            for f in files]
+
 def get_tvshows():
-    tvshows = []
-    if SERIES_FOLDER.is_dir():
-        for file in SERIES_FOLDER.iterdir():
-            if file.is_file() and file.suffix.lower() in {".mp4", ".avi", ".mkv"}:
-                tvshows.append(file.name)
-        tvshows.sort()
-    return tvshows
+    """One entry per show. Layout:
+       media/TV/Show Name/poster.jpg
+       media/TV/Show Name/description.txt      (optional)
+       media/TV/Show Name/Season 1/<episode files>
+       media/TV/Show Name/Season 2/<episode files>
+       Episodes sitting directly in the show folder are grouped as "Episodes".
+       A loose video file in media/TV/ becomes a one-episode show (old layout).
+    """
+    shows = []
+    if not SERIES_FOLDER.is_dir():
+        return shows
+    for entry in SERIES_FOLDER.iterdir():
+        if entry.is_file() and entry.suffix.lower() in TV_EXTS:
+            shows.append({
+                "title": entry.stem,
+                "thumb": None,
+                "description": "",
+                "seasons": [{"name": "Episodes",
+                             "episodes": [{"title": entry.stem, "video": entry.name}]}],
+            })
+        elif entry.is_dir():
+            seasons = []
+            subfolders = sorted((d for d in entry.iterdir() if d.is_dir()),
+                                key=lambda d: natural_key(d.name))
+            for sub in subfolders:
+                episodes = list_episodes(sub)
+                if episodes:
+                    seasons.append({"name": sub.name, "episodes": episodes})
+            loose = list_episodes(entry)
+            if loose:
+                seasons.append({"name": "Episodes", "episodes": loose})
+            if not seasons:
+                continue
+            thumb = pick_thumbnail(entry)
+            shows.append({
+                "title": entry.name,
+                "thumb": thumb.relative_to(SERIES_FOLDER).as_posix() if thumb else None,
+                "description": read_text(entry / "description.txt"),
+                "seasons": seasons,
+            })
+    shows.sort(key=lambda s: s["title"].lower())
+    return shows
 
 #--templates--#
 @app.route("/")
