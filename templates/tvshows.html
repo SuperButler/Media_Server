@@ -2,8 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<link rel="stylesheet" href="{{ url_for('static', filename='videos.css') }}">
-<link rel="icon" type="image/x-icon" href="{{ url_for('image', filename='server.png')}}">
+<link rel="stylesheet" href="{{ url_for('static', filename='movies.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='tvshows.css') }}">
+<link rel="icon" type="image/x-icon" href="{{ url_for('image', filename='server.png') }}">
 <title>TV Series</title>
 </head>
 <body>
@@ -16,7 +17,6 @@
     <img class="favicon" src="{{ url_for('image', filename='folder.png') }}">
   </a>
 
-
   <a href="{{ url_for('pictures') }}">
     <img class="favicon" src="{{ url_for('image', filename='picture.png') }}">
   </a>
@@ -25,15 +25,15 @@
     <img class="favicon" src="{{ url_for('image', filename='video.png') }}">
   </a>
 
-  <a href="{{url_for('music')}}">
+  <a href="{{ url_for('music') }}">
     <img class="favicon" src="{{ url_for('image', filename='music.png') }}">
   </a>
 
-  <a href="{{url_for('movies')}}">
+  <a href="{{ url_for('movies') }}">
     <img class="favicon" src="{{ url_for('image', filename='movie.png') }}">
   </a>
-  
-  <a href="{{url_for('series')}}">
+
+  <a href="{{ url_for('series') }}">
     <img class="favicon" src="{{ url_for('image', filename='tvshow.png') }}">
   </a>
 
@@ -42,27 +42,260 @@
   </a>
 </div>
 
-<div id="viewer" class="grid"></div>
+<div id="library" class="library"></div>
 
-<script id="videos-data" type="application/json">{{ images | tojson }}</script>
+<!-- pop-up 1: the show (poster, seasons, episodes) -->
+<div id="modal" class="modal" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="m-title">
+    <button id="m-close" class="close" type="button" aria-label="Close">&times;</button>
+    <div class="top">
+      <div id="m-thumb" class="poster"></div>
+      <div id="m-browse" class="browse"></div>
+    </div>
+    <div class="info">
+      <h2 id="m-title"></h2>
+      <p id="m-count" class="runtime"></p>
+      <p id="m-desc" class="desc"></p>
+    </div>
+  </div>
+</div>
+
+<!-- pop-up 2: the episode player (opens on top of pop-up 1) -->
+<div id="player-modal" class="modal player-modal" hidden>
+  <div class="panel player-panel" role="dialog" aria-modal="true" aria-labelledby="p-title">
+    <button id="p-close" class="close" type="button" aria-label="Close">&times;</button>
+    <div class="stage">
+      <video id="p-video" controls></video>
+    </div>
+    <div class="info">
+      <h2 id="p-title"></h2>
+      <p id="p-sub" class="runtime"></p>
+    </div>
+  </div>
+</div>
+
+<script id="shows-data" type="application/json">{{ images | tojson }}</script>
 
 <script>
-  const videos = JSON.parse(document.getElementById('videos-data').textContent);
+  const shows = JSON.parse(document.getElementById('shows-data').textContent);
+  const PREFIX = '/series/';
 
-  function showVideos() {
-    const viewer = document.getElementById('viewer');
-    viewer.innerHTML = '';
+  const modal       = document.getElementById('modal');
+  const mThumb      = document.getElementById('m-thumb');
+  const mTitle      = document.getElementById('m-title');
+  const mCount      = document.getElementById('m-count');
+  const mDesc       = document.getElementById('m-desc');
+  const browse      = document.getElementById('m-browse');
+  const playerModal = document.getElementById('player-modal');
+  const video       = document.getElementById('p-video');
+  const pTitle      = document.getElementById('p-title');
+  const pSub        = document.getElementById('p-sub');
+  let currentShow = null;
 
-    videos.forEach(function(filename) {
-      const video = document.createElement('video');
-      video.src = '/series/' + encodeURIComponent(filename);
-      video.controls = true;
-      video.preload = 'metadata';
-      viewer.appendChild(video);
+  // keep the slashes between folders and file, encode everything else
+  function mediaUrl(path) {
+    return PREFIX + path.split('/').map(encodeURIComponent).join('/');
+  }
+
+  function formatDuration(seconds) {
+    if (!isFinite(seconds)) return '';
+    const h = Math.floor(seconds / 3600);
+    const m = Math.floor((seconds % 3600) / 60);
+    return h ? h + 'h ' + m + 'm' : m + 'm';
+  }
+
+  function plural(n, word) {
+    return n + ' ' + word + (n === 1 ? '' : 's');
+  }
+
+  function countsText(show) {
+    const episodes = show.seasons.reduce(function(n, s) { return n + s.episodes.length; }, 0);
+    return plural(show.seasons.length, 'season') + ' \u00B7 ' + plural(episodes, 'episode');
+  }
+
+  function makeThumb(show) {
+    if (show.thumb) {
+      const img = document.createElement('img');
+      img.src = mediaUrl(show.thumb);
+      img.alt = '';
+      img.loading = 'lazy';
+      return img;
+    }
+    const placeholder = document.createElement('div');
+    placeholder.className = 'placeholder';
+    placeholder.textContent = show.title.charAt(0).toUpperCase();
+    return placeholder;
+  }
+
+  // read an episode's length from the file's metadata
+  function loadDuration(item, label) {
+    const probe = document.createElement('video');
+    probe.preload = 'metadata';
+    probe.addEventListener('loadedmetadata', function() {
+      item.duration = probe.duration;
+      label.textContent = formatDuration(probe.duration);
+      probe.removeAttribute('src');
+      probe.load();
+    });
+    probe.src = mediaUrl(item.video);
+  }
+
+  /* ---------- the grid ---------- */
+  function showLibrary() {
+    const library = document.getElementById('library');
+    library.innerHTML = '';
+
+    shows.forEach(function(show) {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'card';
+
+      const art = document.createElement('div');
+      art.className = 'art';
+      art.appendChild(makeThumb(show));
+
+      const meta = document.createElement('div');
+      meta.className = 'meta';
+      const name = document.createElement('div');
+      name.className = 'name';
+      name.textContent = show.title;
+      const counts = document.createElement('div');
+      counts.className = 'runtime';
+      counts.textContent = countsText(show);
+      meta.appendChild(name);
+      meta.appendChild(counts);
+
+      card.appendChild(art);
+      card.appendChild(meta);
+      card.addEventListener('click', function() { openShow(show); });
+      library.appendChild(card);
     });
   }
 
-  document.addEventListener('DOMContentLoaded', showVideos);
+  /* ---------- pop-up 1: seasons -> episodes ---------- */
+  function makeHead(text, backButton) {
+    const head = document.createElement('div');
+    head.className = 'browse-head';
+    if (backButton) head.appendChild(backButton);
+    const title = document.createElement('span');
+    title.className = 'browse-title';
+    title.textContent = text;
+    head.appendChild(title);
+    return head;
+  }
+
+  function makeRow(opts) {
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'row';
+    if (opts.lead) {
+      const lead = document.createElement('span');
+      lead.className = 'row-lead';
+      lead.textContent = opts.lead;
+      row.appendChild(lead);
+    }
+    const title = document.createElement('span');
+    title.className = 'row-title';
+    title.textContent = opts.title;
+    const meta = document.createElement('span');
+    meta.className = 'row-meta';
+    meta.textContent = opts.meta || '';
+    const icon = document.createElement('span');
+    icon.className = 'row-icon';
+    icon.textContent = opts.icon;
+    row.appendChild(title);
+    row.appendChild(meta);
+    row.appendChild(icon);
+    row.addEventListener('click', opts.onClick);
+    return { row: row, meta: meta };
+  }
+
+  function renderSeasons() {
+    const list = document.createElement('div');
+    list.className = 'rows';
+    currentShow.seasons.forEach(function(season) {
+      const r = makeRow({
+        title: season.name,
+        meta: plural(season.episodes.length, 'episode'),
+        icon: '\u203A',
+        onClick: function() { renderEpisodes(season); }
+      });
+      list.appendChild(r.row);
+    });
+    browse.replaceChildren(makeHead('Seasons'), list);
+    const first = list.querySelector('.row');
+    if (first) first.focus();
+  }
+
+  function renderEpisodes(season) {
+    const back = document.createElement('button');
+    back.type = 'button';
+    back.className = 'back';
+    back.textContent = '\u2039 Seasons';
+    back.addEventListener('click', renderSeasons);
+
+    const list = document.createElement('div');
+    list.className = 'rows';
+    season.episodes.forEach(function(episode, i) {
+      const r = makeRow({
+        lead: String(i + 1),
+        title: episode.title,
+        meta: episode.duration ? formatDuration(episode.duration) : '',
+        icon: '\u25B6',
+        onClick: function() { playEpisode(season, episode); }
+      });
+      list.appendChild(r.row);
+      if (!episode.duration) loadDuration(episode, r.meta);
+    });
+    browse.replaceChildren(makeHead(season.name, back), list);
+    const first = list.querySelector('.row');
+    if (first) first.focus();
+  }
+
+  function openShow(show) {
+    currentShow = show;
+    mThumb.replaceChildren(makeThumb(show));
+    mTitle.textContent = show.title;
+    mCount.textContent = countsText(show);
+    mDesc.textContent = show.description || '';
+    renderSeasons();
+    modal.hidden = false;
+  }
+
+  function closeShow() {
+    modal.hidden = true;
+  }
+
+  /* ---------- pop-up 2: the player ---------- */
+  function playEpisode(season, episode) {
+    pTitle.textContent = episode.title;
+    pSub.textContent = currentShow.title + ' \u00B7 ' + season.name;
+    video.src = mediaUrl(episode.video);
+    playerModal.hidden = false;
+    const started = video.play();
+    if (started) started.catch(function() {});
+  }
+
+  function closePlayer() {
+    video.pause();
+    video.removeAttribute('src');
+    video.load();
+    playerModal.hidden = true;
+  }
+
+  document.getElementById('m-close').addEventListener('click', closeShow);
+  document.getElementById('p-close').addEventListener('click', closePlayer);
+  modal.addEventListener('click', function(e) { if (e.target === modal) closeShow(); });
+  playerModal.addEventListener('click', function(e) { if (e.target === playerModal) closePlayer(); });
+
+  // Escape closes the top-most pop-up only
+  document.addEventListener('keydown', function(e) {
+    if (e.key !== 'Escape') return;
+    if (!playerModal.hidden) closePlayer();
+    else if (!modal.hidden) closeShow();
+  });
+
+  document.addEventListener('DOMContentLoaded', showLibrary);
 </script>
 
 </body>
