@@ -116,6 +116,22 @@
   width: min(1100px, 94vw, calc(150vh - 150px));
 }
 
+/* ---- autoplay toggle under the episode title ---- */
+.autoplay {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  color: #a0a0a5;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.autoplay input {
+  accent-color: #f2f2f2;
+  cursor: pointer;
+}
+
 @media (max-width: 700px) {
   .browse {
     aspect-ratio: auto;

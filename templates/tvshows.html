@@ -70,6 +70,10 @@
     <div class="info">
       <h2 id="p-title"></h2>
       <p id="p-sub" class="runtime"></p>
+      <label class="autoplay">
+        <input id="p-autoplay" type="checkbox" checked>
+        Play next episode automatically
+      </label>
     </div>
   </div>
 </div>
@@ -90,7 +94,10 @@
   const video       = document.getElementById('p-video');
   const pTitle      = document.getElementById('p-title');
   const pSub        = document.getElementById('p-sub');
+  const autoplayBox = document.getElementById('p-autoplay');
   let currentShow = null;
+  let currentSeason = null;
+  let currentEpisode = null;
 
   // keep the slashes between folders and file, encode everything else
   function mediaUrl(path) {
@@ -268,6 +275,8 @@
 
   /* ---------- pop-up 2: the player ---------- */
   function playEpisode(season, episode) {
+    currentSeason = season;
+    currentEpisode = episode;
     pTitle.textContent = episode.title;
     pSub.textContent = currentShow.title + ' \u00B7 ' + season.name;
     video.src = mediaUrl(episode.video);
@@ -276,7 +285,39 @@
     if (started) started.catch(function() {});
   }
 
+  // the episode after this one: next in the season, else the first episode of
+  // the next season that has any, else null (end of the show)
+  function findNext(show, season, episode) {
+    const i = season.episodes.indexOf(episode);
+    if (i !== -1 && i + 1 < season.episodes.length) {
+      return { season: season, episode: season.episodes[i + 1] };
+    }
+    for (let s = show.seasons.indexOf(season) + 1; s < show.seasons.length; s++) {
+      if (show.seasons[s].episodes.length) {
+        return { season: show.seasons[s], episode: show.seasons[s].episodes[0] };
+      }
+    }
+    return null;
+  }
+
+  // reuse the same <video> element so fullscreen survives the switch
+  video.addEventListener('ended', function() {
+    if (!autoplayBox.checked || !currentShow || !currentEpisode) return;
+    const next = findNext(currentShow, currentSeason, currentEpisode);
+    if (next) playEpisode(next.season, next.episode);
+  });
+
+  // remember the checkbox between visits
+  try {
+    if (localStorage.getItem('tv-autoplay') === 'off') autoplayBox.checked = false;
+  } catch (e) {}
+  autoplayBox.addEventListener('change', function() {
+    try { localStorage.setItem('tv-autoplay', autoplayBox.checked ? 'on' : 'off'); } catch (e) {}
+  });
+
   function closePlayer() {
+    currentSeason = null;
+    currentEpisode = null;
     video.pause();
     video.removeAttribute('src');
     video.load();
