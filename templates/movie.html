@@ -43,6 +43,19 @@
 
 <div id="library" class="library"></div>
 
+<!-- franchise window: a bit smaller than the page, lists the groups and their movies -->
+<div id="franchise" class="modal franchise" hidden>
+  <div class="panel franchise-panel" role="dialog" aria-modal="true" aria-labelledby="f-title">
+    <button id="f-close" class="close" type="button" aria-label="Close">&times;</button>
+    <div class="f-head">
+      <h2 id="f-title"></h2>
+      <p id="f-meta" class="runtime"></p>
+      <p id="f-desc" class="desc" hidden></p>
+    </div>
+    <div id="f-body" class="f-body"></div>
+  </div>
+</div>
+
 <div id="modal" class="modal" hidden>
   <div class="panel" role="dialog" aria-modal="true" aria-labelledby="m-title">
     <button id="m-close" class="close" type="button" aria-label="Close">&times;</button>
@@ -74,6 +87,12 @@
   const mLength = document.getElementById('m-length');
   const mDesc   = document.getElementById('m-desc');
   const playBtn = document.getElementById('m-play');
+  const franchise = document.getElementById('franchise');
+  const fTitle    = document.getElementById('f-title');
+  const fMeta     = document.getElementById('f-meta');
+  const fDesc     = document.getElementById('f-desc');
+  const fBody     = document.getElementById('f-body');
+  const fPanel    = document.querySelector('.franchise-panel');
   let current = null;
 
   // keep the slashes between folder and file, encode everything else
@@ -115,36 +134,132 @@
     probe.src = mediaUrl(movie.video);
   }
 
+  function plural(n, word) {
+    return n + ' ' + word + (n === 1 ? '' : 's');
+  }
+
+  function movieCount(f) {
+    return f.groups.reduce(function(n, g) { return n + g.movies.length; }, 0);
+  }
+
+  function buildCard(item, subtitle) {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'card';
+
+    const art = document.createElement('div');
+    art.className = 'art';
+    art.appendChild(makeThumb(item));
+
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    const name = document.createElement('div');
+    name.className = 'name';
+    name.textContent = item.title;
+    const runtime = document.createElement('div');
+    runtime.className = 'runtime';
+    runtime.textContent = subtitle || '';
+    meta.appendChild(name);
+    meta.appendChild(runtime);
+
+    card.appendChild(art);
+    card.appendChild(meta);
+    return { card: card, runtime: runtime };
+  }
+
+  function makeMovieCard(movie) {
+    const built = buildCard(movie);
+    built.card.addEventListener('click', function() { openModal(movie); });
+    if (movie.duration) built.runtime.textContent = formatDuration(movie.duration);
+    else loadDuration(movie, built.runtime);
+    return built.card;
+  }
+
+  function makeFranchiseCard(f) {
+    const built = buildCard(f, plural(movieCount(f), 'movie'));
+    built.card.classList.add('franchise-card');
+    built.card.addEventListener('click', function() { openFranchise(f); });
+    return built.card;
+  }
+
+  function addTitle(library, text) {
+    const title = document.createElement('h2');
+    title.className = 'library-title';
+    title.textContent = text;
+    library.appendChild(title);
+  }
+
+  // franchises first, then single movies (each keeps the server's alphabetical order).
+  // The Franchises / Movies titles only appear once there is at least one franchise.
   function showLibrary() {
     const library = document.getElementById('library');
     library.innerHTML = '';
+    const franchises = movies.filter(function(item) { return item.groups; });
+    const singles = movies.filter(function(item) { return !item.groups; });
 
-    movies.forEach(function(movie) {
-      const card = document.createElement('button');
-      card.type = 'button';
-      card.className = 'card';
+    if (franchises.length) {
+      addTitle(library, 'Franchises');
+      franchises.forEach(function(f) { library.appendChild(makeFranchiseCard(f)); });
+      if (singles.length) addTitle(library, 'Movies');
+    }
+    singles.forEach(function(m) { library.appendChild(makeMovieCard(m)); });
+  }
 
-      const art = document.createElement('div');
-      art.className = 'art';
-      art.appendChild(makeThumb(movie));
+  /* ---------- franchise window: groups -> movies ---------- */
+  function openFranchise(f) {
+    fTitle.textContent = f.title;
+    fMeta.textContent = plural(movieCount(f), 'movie');
+    fDesc.textContent = f.description || '';
+    fDesc.hidden = !f.description;
 
-      const meta = document.createElement('div');
-      meta.className = 'meta';
-      const name = document.createElement('div');
-      name.className = 'name';
-      name.textContent = movie.title;
-      const runtime = document.createElement('div');
-      runtime.className = 'runtime';
-      meta.appendChild(name);
-      meta.appendChild(runtime);
+    fBody.replaceChildren();
+    f.groups.forEach(function(group) {
+      const section = document.createElement('section');
+      section.className = 'f-group';
 
-      card.appendChild(art);
-      card.appendChild(meta);
-      card.addEventListener('click', function() { openModal(movie); });
-      library.appendChild(card);
+      const heading = document.createElement('h3');
+      heading.textContent = group.name;
+      const count = document.createElement('span');
+      count.className = 'f-count';
+      count.textContent = plural(group.movies.length, 'movie');
+      heading.appendChild(count);
 
-      loadDuration(movie, runtime);
+      const grid = document.createElement('div');
+      grid.className = 'f-grid';
+      group.movies.forEach(function(movie) { grid.appendChild(makeMovieCard(movie)); });
+
+      section.appendChild(heading);
+      section.appendChild(grid);
+      fBody.appendChild(section);
     });
+
+    fBody.scrollTop = 0;
+    franchise.hidden = false;
+    syncCardWidth();
+    document.getElementById('f-close').focus();
+  }
+
+  // Cards in the franchise window are exactly as wide as the ones in the main grid, and the
+  // window is trimmed to a whole number of columns so there is no empty strip on the right.
+  // (call this while the window is visible: it measures the real layout)
+  function syncCardWidth() {
+    const sample = document.querySelector('#library .card');
+    if (!sample) return;
+    const gap = 20;                                   // same as .f-grid gap in the css
+    fPanel.style.width = '';                          // start from the full css width
+    const cs = getComputedStyle(fBody);
+    const content = fBody.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const cardW = Math.min(sample.getBoundingClientRect().width, content);   // never wider than the window
+    fBody.style.setProperty('--card-w', cardW + 'px');
+    const cols = Math.max(1, Math.floor((content + gap) / (cardW + gap)));
+    const used = cols * cardW + (cols - 1) * gap;
+    fPanel.style.width = Math.ceil(fPanel.getBoundingClientRect().width - (content - used)) + 'px';
+  }
+  window.addEventListener('resize', function() { if (!franchise.hidden) syncCardWidth(); });
+
+  function closeFranchise() {
+    franchise.hidden = true;
+    fBody.replaceChildren();
   }
 
   function openModal(movie) {
@@ -177,8 +292,12 @@
 
   document.getElementById('m-close').addEventListener('click', closeModal);
   modal.addEventListener('click', function(e) { if (e.target === modal) closeModal(); });
+  document.getElementById('f-close').addEventListener('click', closeFranchise);
+  franchise.addEventListener('click', function(e) { if (e.target === franchise) closeFranchise(); });
   document.addEventListener('keydown', function(e) {
-    if (e.key === 'Escape' && !modal.hidden) closeModal();
+    if (e.key !== 'Escape') return;
+    if (!modal.hidden) closeModal();               // the movie pop-up is on top
+    else if (!franchise.hidden) closeFranchise();
   });
 
   document.addEventListener('DOMContentLoaded', showLibrary);

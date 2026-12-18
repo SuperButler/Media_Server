@@ -75,35 +75,76 @@ def get_music():
         music.sort()
     return music
 
-def get_movies():
-    """One entry per movie. Supports both layouts:
-       media/movies/Movie Name/Movie Name.mp4 + poster.jpg + description.txt
-       media/movies/Movie Name.mp4            (old layout: no thumbnail or description)
+def movie_from_entry(entry):
+    """A single movie, or None if this entry isn't one. Two layouts:
+       Movie Name/Movie Name.mp4 + poster.jpg + description.txt
+       Movie Name.mp4            (old layout: no thumbnail or description)
     """
-    movies = []
-    if not MOVIE_FOLDER.is_dir():
-        return movies
-    for entry in MOVIE_FOLDER.iterdir():
-        if entry.is_file() and entry.suffix.lower() in VIDEO_EXTS:
-            movies.append({
-                "title": entry.stem,
-                "video": entry.name,
-                "thumb": None,
-                "description": "",
-            })
-        elif entry.is_dir():
-            videos = sorted(f for f in entry.iterdir()
-                            if f.is_file() and f.suffix.lower() in VIDEO_EXTS)
-            if not videos:
-                continue
+    if entry.is_file() and entry.suffix.lower() in VIDEO_EXTS:
+        return {
+            "title": entry.stem,
+            "video": entry.relative_to(MOVIE_FOLDER).as_posix(),
+            "thumb": None,
+            "description": "",
+        }
+    if entry.is_dir():
+        videos = sorted(f for f in entry.iterdir()
+                        if f.is_file() and f.suffix.lower() in VIDEO_EXTS)
+        if videos:
             thumb = pick_thumbnail(entry)
-            movies.append({
+            return {
                 "title": entry.name,
                 "video": videos[0].relative_to(MOVIE_FOLDER).as_posix(),
                 "thumb": thumb.relative_to(MOVIE_FOLDER).as_posix() if thumb else None,
                 "description": read_text(entry / "description.txt"),
-            })
-    movies.sort(key=lambda m: m["title"].lower())
+            }
+    return None
+
+def franchise_from_folder(entry):
+    """A franchise is a folder with NO video directly inside it. Layout:
+       media/movies/Franchise Name/poster.jpg            (optional)
+       media/movies/Franchise Name/description.txt       (optional)
+       media/movies/Franchise Name/2000s/<movies>        every subfolder is one group,
+       media/movies/Franchise Name/2010s/<movies>        shown in its own section
+       Inside a group, movies use the normal layouts (a folder per movie, or a loose video).
+       Returns None if there are no movies in it at all.
+    """
+    groups = []
+    for sub in sorted(entry.iterdir(), key=lambda f: natural_key(f.name)):
+        if not sub.is_dir():
+            continue
+        found = [movie_from_entry(c)
+                 for c in sorted(sub.iterdir(), key=lambda f: natural_key(f.name))]
+        found = [m for m in found if m]
+        if found:
+            groups.append({"name": sub.name, "movies": found})
+    if not groups:
+        return None
+    thumb = pick_thumbnail(entry)
+    if thumb:
+        thumb = thumb.relative_to(MOVIE_FOLDER).as_posix()
+    else:                                      # no poster of its own: borrow the first movie's
+        thumb = next((m["thumb"] for g in groups for m in g["movies"] if m["thumb"]), None)
+    return {
+        "title": entry.name,
+        "thumb": thumb,
+        "description": read_text(entry / "description.txt"),
+        "groups": groups,
+    }
+
+def get_movies():
+    """One entry per movie or franchise (a franchise has a "groups" list)."""
+    movies = []
+    if not MOVIE_FOLDER.is_dir():
+        return movies
+    for entry in MOVIE_FOLDER.iterdir():
+        item = movie_from_entry(entry)
+        if item is None and entry.is_dir():
+            item = franchise_from_folder(entry)
+        if item:
+            movies.append(item)
+    # franchises first, then single movies; each group sorted alphabetically
+    movies.sort(key=lambda m: ("groups" not in m, m["title"].lower()))
     return movies
 
 def list_episodes(folder):

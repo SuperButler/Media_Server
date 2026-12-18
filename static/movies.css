@@ -229,6 +229,81 @@ body {
   margin: 12px 0 0;
 }
 
+/* ---- "Franchises" / "Movies" titles: span the whole grid row ---- */
+.library-title {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding-bottom: 8px;
+  font-size: 22px;
+  color: #f2f2f2;
+  border-bottom: 1px solid #46464b;
+}
+
+.library-title:not(:first-child) {
+  margin-top: 18px;                 /* room under the franchise stacks */
+}
+
+/* ---- franchise card: looks like a small stack of cards ---- */
+.franchise-card {
+  box-shadow: 5px 5px 0 0 #1a1a1a, 5px 5px 0 1px #46464b,
+              10px 10px 0 0 #1a1a1a, 10px 10px 0 1px #46464b;
+}
+
+/* ---- franchise window: a little smaller than the page, movie pop-up opens over it ---- */
+.franchise {
+  z-index: 900;
+}
+
+.panel.franchise-panel {
+  width: 94vw;
+  height: 88vh;
+  max-height: none;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.f-head {
+  padding: 18px 60px 8px 24px;      /* right padding keeps text clear of the close button */
+  border-bottom: 1px solid #46464b;
+}
+
+.f-head h2 {
+  margin: 0 0 4px;
+  font-size: 26px;
+}
+
+.f-head .desc {
+  margin: 8px 0 10px;
+}
+
+.f-body {
+  flex: 1;
+  overflow: auto;
+  padding: 8px 24px 28px;
+}
+
+.f-group h3 {
+  margin: 22px 0 14px;
+  padding-bottom: 8px;
+  font-size: 20px;
+  border-bottom: 1px solid #46464b;
+}
+
+.f-count {
+  margin-left: 12px;
+  font-size: 14px;
+  font-weight: normal;
+  color: #a0a0a5;
+}
+
+.f-grid {
+  display: grid;
+  /* --card-w is set by the script to the main grid's card width; the fallback matches .library */
+  grid-template-columns: repeat(auto-fill, var(--card-w, minmax(220px, 1fr)));
+  gap: 20px;
+}
+
 @media (max-width: 700px) {
   .top { grid-template-columns: 1fr; }
   .poster { display: none; }
